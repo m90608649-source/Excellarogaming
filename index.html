@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title id="siteTitle">⚡ GAMING ZONE</title>
+    <style>
+        :root {
+            --rgb-1: #ff0040; --rgb-2: #00ff41; --rgb-3: #0080ff;
+            --rgb-4: #ff00ff; --rgb-5: #ffff00; --rgb-6: #00ffff;
+            --bg: #050510; --card-bg: #0a0a1a; --text: #e0e0e0; --gold: #d4a847;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Orbitron', sans-serif;
+            background: var(--bg); color: var(--text);
+            overflow-x: hidden; user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #loadingScreen {
+            position: fixed; inset: 0; z-index: 99999;
+            background: radial-gradient(ellipse at center, #1a0f02 0%, #0a0500 60%, #000 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+        #loadingScreen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .ancient-circle { position: relative; width: 180px; height: 180px; margin-bottom: 30px; }
+        .ancient-ring {
+            position: absolute; inset: 0; border-radius: 50%; border: 3px solid #8b6914;
+            animation: ringPulse 2s ease-in-out infinite;
+            box-shadow: 0 0 40px #b8860b44, 0 0 80px #b8860b22, inset 0 0 40px #b8860b11;
+        }
+        .ancient-ring:nth-child(2) { inset: 15px; border-color: #a07828; animation-delay: 0.3s; border-style: dashed; }
+        .ancient-ring:nth-child(3) { inset: 30px; border-color: #c9a040; animation-delay: 0.6s; }
+        .ancient-symbol {
+            position: absolute; inset: 40px; display: flex; align-items: center; justify-content: center;
+            font-size: 55px; color: #d4a847; animation: symbolGlow 1.5s ease-in-out infinite;
+            text-shadow: 0 0 30px #d4a847, 0 0 60px #b8860b;
+        }
+        @keyframes ringPulse { 0%,100%{transform:scale(1);opacity:.8} 50%{transform:scale(1.08);opacity:1} }
+        @keyframes symbolGlow { 0%,100%{filter:brightness(1);transform:scale(1)} 50%{filter:brightness(1.6);transform:scale(1.1)} }
+        .ancient-runes { display: flex; gap: 15px; margin-bottom: 20px; font-size: 20px; color: #8b6914; animation: runeFade 2s infinite; letter-spacing: 8px; }
+        @keyframes runeFade { 0%,100%{opacity:.4} 50%{opacity:1} }
+        .ancient-progress-container { width: 280px; height: 8px; background: #1a0f02; border-radius: 10px; border: 1px solid #8b6914; overflow: hidden; box-shadow: inset 0 0 10px #000; }
+        .ancient-progress-bar { height: 100%; background: linear-gradient(90deg,#8b6914,#d4a847,#f0d060,#d4a847,#8b6914); background-size: 200% 100%; animation: progressShine 1s linear infinite; border-radius: 10px; width: 0%; }
+        @keyframes progressShine { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+        .ancient-text { color: #c9a040; font-family: 'Georgia', serif; letter-spacing: 4px; font-size: 13px; margin-top: 12px; animation: runeFade 2s infinite; }
+        #mainApp { display: none; min-height: 100vh; }
+        #mainApp.visible { display: block; animation: fadeInUp 0.8s ease; }
+        @keyframes fadeInUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+        .rgb-border { position: relative; border-radius: 16px; overflow: hidden; }
+        .rgb-border::before {
+            content: ''; position: absolute; inset: -2px; border-radius: 18px;
+            background: conic-gradient(from 0deg,var(--rgb-1),var(--rgb-3),var(--rgb-2),var(--rgb-4),var(--rgb-5),var(--rgb-6),var(--rgb-1));
+            animation: rgbSpin 4s linear infinite; z-index: -1; filter: blur(4px);
+        }
+        .rgb-border::after { content: ''; position: absolute; inset: 2px; border-radius: 14px; background: var(--card-bg); z-index: -1; }
+        @keyframes rgbSpin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+        .rgb-glow { box-shadow: 0 0 20px #ff004066, 0 0 40px #00ff4133, 0 0 60px #0080ff22; transition: box-shadow 0.5s; }
+        .rgb-glow:hover { box-shadow: 0 0 35px #ff0040aa, 0 0 70px #00ff4188, 0 0 100px #0080ff55; }
+        #particleCanvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .navbar {
+            position: sticky; top: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+            gap: 6px; padding: 10px 12px; background: #0a0a1aee; backdrop-filter: blur(20px); flex-wrap: wrap;
+        }
+        .nav-btn {
+            padding: 8px 16px; border-radius: 30px; border: 2px solid #333; background: #111122;
+            color: #ccc; cursor: pointer; font-weight: 700; letter-spacing: 1px; font-size: 11px;
+            transition: all 0.3s; text-transform: uppercase; font-family: 'Orbitron', sans-serif;
+        }
+        .nav-btn:hover, .nav-btn.active { border-color: transparent; color: #fff; background: #1a1a35; }
+        .nav-btn.active { background: #1a1a40; border: 2px solid #fff3; }
+        .section { display: none; padding: 20px 15px; position: relative; z-index: 5; }
+        .section.active { display: block; animation: fadeInUp 0.5s ease; }
+        .container { max-width: 1300px; margin: 0 auto; }
+        h2.section-title {
+            font-family: 'Orbitron', sans-serif; font-size: 1.5rem; text-align: center; margin-bottom: 25px;
+            background: linear-gradient(90deg,var(--rgb-1),var(--rgb-3),var(--rgb-2),var(--rgb-4));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: 3px;
+        }
+        @media (min-width: 768px) { h2.section-title { font-size: 2rem; } }
+        .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .home-card { background: var(--card-bg); border-radius: 12px; padding: 20px; border: 1px solid #222; min-height: 180px; transition: all 0.3s; cursor: pointer; }
+        .home-card:hover { border-color: #555; transform: translateY(-3px); }
+        .home-card h3 { font-family: 'Orbitron', sans-serif; font-size: 1rem; margin-bottom: 12px; letter-spacing: 1px; color: #fff; }
+        .time-slot-table, .rate-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        .time-slot-table th, .time-slot-table td, .rate-table th, .rate-table td { padding: 8px; border: 1px solid #222; text-align: center; }
+        .time-slot-table th, .rate-table th { background: #111128; color: #fff; letter-spacing: 1px; }
+        .available { color: #00ff41; font-weight: 700; } .booked { color: #ff0040; text-decoration: line-through; }
+        .membership-cards { display: flex; gap: 10px; flex-wrap: wrap; }
+        .membership-card {
+            flex: 1; min-width: 130px; background: #111128; border-radius: 12px; padding: 15px;
+            text-align: center; border: 2px solid #222; transition: 0.3s; cursor: pointer;
+        }
+        .membership-card:hover { border-color: #d4a847; box-shadow: 0 0 25px #d4a84733; }
+        .membership-card .price { font-size: 1.3rem; font-weight: 900; color: #d4a847; }
+        .membership-card .duration { color: #00ff41; font-size: 0.8rem; margin-top: 4px; }
+        .membership-card.premium { border-color: #d4a847; background: #1a1a10; }
+        .contact-info p { margin: 6px 0; font-size: 0.85rem; }
+        .contact-info .highlight { color: #00ffff; font-weight: 700; }
+        .map-container { border-radius: 12px; overflow: hidden; border: 2px solid #333; height: 250px; position: relative; }
+        .map-container iframe { width: 100%; height: 100%; border: none; }
+        .location-badge {
+            position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+            background: #000000cc; color: #fff; padding: 6px 16px; border-radius: 20px;
+            font-weight: 700; letter-spacing: 1px; z-index: 2; font-size: 0.7rem; border: 1px solid #d4a847;
+        }
+        .consoles-games-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+        .console-game-item {
+            background: #15152a; border-radius: 10px; padding: 8px; width: 85px;
+            text-align: center; border: 1px solid #333; transition: 0.3s; cursor: pointer;
+        }
+        .console-game-item img { width: 50px; height: 50px; object-fit: cover; border-radius: 6px; }
+        .console-game-item span { display: block; font-size: 0.7rem; margin-top: 3px; color: #ccc; }
+        .ps5-grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+        .game-card, .pool-card {
+            background: var(--card-bg); border-radius: 12px; overflow: hidden; border: 1px solid #222;
+            transition: all 0.3s; cursor: pointer;
+        }
+        .game-card:hover, .pool-card:hover { transform: translateY(-4px); border-color: #555; }
+        .game-card .card-img, .pool-card .card-img {
+            width: 100%; aspect-ratio: 4/3; object-fit: cover; background: #111128;
+            display: flex; align-items: center; justify-content: center; font-size: 40px;
+            border-bottom: 2px solid #222; overflow: hidden;
+        }
+        .game-card .card-img img, .pool-card .card-img img { width: 100%; height: 100%; object-fit: cover; }
+        .game-card .card-body, .pool-card .card-body { padding: 14px; text-align: center; }
+        .game-card .card-body h3, .pool-card .card-body h3 { font-size: 0.85rem; margin-bottom: 8px; color: #fff; }
+        .game-card .max-players { font-size: 0.7rem; color: #aaa; margin-bottom: 4px; }
+        .btn {
+            display: inline-block; padding: 10px 20px; border-radius: 25px; font-weight: 700;
+            letter-spacing: 1px; cursor: pointer; border: none; font-size: 0.75rem; transition: all 0.3s;
+            text-transform: uppercase; font-family: 'Orbitron', sans-serif; margin: 4px; text-decoration: none;
+        }
+        .btn-rgb { background: linear-gradient(135deg,#ff0040,#8000ff); color: #fff; }
+        .btn-whatsapp { background: #25D366; color: #fff; }
+        .btn-gold { background: linear-gradient(135deg,#8b6914,#d4a847); color: #000; font-weight: 900; }
+        .btn-sm { padding: 10px 18px; font-size: 0.8rem; }
+        .btn-full { width: 100%; margin-top: 8px; }
+        .modal-overlay { position: fixed; inset: 0; background: #000000cc; z-index: 5000; display: flex; align-items: center; justify-content: center; }
+        .modal { background: #111128; border-radius: 16px; padding: 20px 18px; max-width: 400px; width: 95%; border: 2px solid #333; position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal h3 { font-family: 'Orbitron', sans-serif; margin-bottom: 12px; letter-spacing: 1px; font-size: 1.1rem; }
+        .modal .close-btn { position: absolute; top: 10px; right: 14px; background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
+        .modal input, .modal select { width: 100%; padding: 14px; margin: 6px 0; background: #1a1a2e; border: 1px solid #555; border-radius: 8px; color: #fff; font-size: 1rem; }
+        .modal label { display: block; text-align: left; margin-top: 10px; font-weight: 600; color: #ccc; font-size: 0.9rem; }
+        .modal .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+        .modal .checkbox-row input[type="checkbox"] { width: auto; margin: 0; }
+        .modal .checkbox-row label { margin: 0; font-size: 0.9rem; color: #ccc; }
+        #adminPanel { position: fixed; inset: 0; z-index: 9000; background: #000000f5; display: none; overflow-y: auto; padding: 10px; }
+        #adminPanel.open { display: block; }
+        .admin-container { max-width: 600px; margin: 10px auto; background: #0a0a1a; border-radius: 16px; padding: 20px 15px; border: 2px solid #d4a847; }
+        .admin-container h2 { font-family: 'Orbitron', sans-serif; text-align: center; color: #d4a847; letter-spacing: 3px; margin-bottom: 20px; font-size: 1.3rem; }
+        .admin-section { margin: 15px 0; padding: 18px 14px; background: #111128; border-radius: 10px; border: 1px solid #333; }
+        .admin-section h3 { color: #d4a847; margin-bottom: 12px; font-size: 1rem; }
+        .admin-section label { display: block; margin: 10px 0 4px; font-weight: 700; color: #ccc; font-size: 0.85rem; }
+        .admin-section input[type="text"], .admin-section input[type="url"], .admin-section input[type="number"], .admin-section input[type="file"], .admin-section input[type="password"], .admin-item input, .admin-item select {
+            width: 100%; padding: 14px 12px; border-radius: 8px; border: 2px solid #555; background: #1e1e35; color: #ffffff; margin-bottom: 8px; font-size: 1rem;
+        }
+        .admin-section input::placeholder { color: #888; }
+        .admin-section select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23d4a847' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 12px center; padding-right: 35px;
+        }
+        .admin-add-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .admin-add-row input, .admin-add-row select { flex: 1; min-width: 100px; }
+        .admin-add-row button { flex: 0 0 auto; white-space: nowrap; }
+        .admin-item { background: #1a1a2e; padding: 12px 10px; border-radius: 8px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; border: 1px solid #444; flex-wrap: wrap; gap: 8px; }
+        .admin-item span { font-size: 0.85rem; word-break: break-word; flex: 1; min-width: 60px; }
+        .admin-item input, .admin-item select { flex: 0 1 auto; min-width: 80px; margin: 0 !important; }
+        .btn-danger { background: #ff0040; color: #fff; border: none; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-weight: 700; font-size: 0.75rem; }
+        .btn-close-admin { position: sticky; top: 8px; float: right; background: #ff0040; color: #fff; border: none; padding: 12px 20px; border-radius: 25px; cursor: pointer; z-index: 10; margin-bottom: 15px; font-size: 0.9rem; }
+        .floating-btns { position: fixed; bottom: 20px; right: 20px; z-index: 8000; }
+        .float-btn { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #333; cursor: pointer; font-size: 20px; background: #111122; color: #fff; display: flex; align-items: center; justify-content: center; }
+        .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #111128; color: #fff; padding: 12px 24px; border-radius: 25px; z-index: 10000; font-weight: 700; border: 1px solid #00ff41; font-size: 0.9rem; animation: slideUp 0.4s ease, fadeOut 0.5s 2.5s forwards; }
+        @keyframes slideUp { from{transform:translateX(-50%) translateY(30px);opacity:0} to{transform:translateX(-50%) translateY(0);opacity:1} }
+        @keyframes fadeOut { to{opacity:0;transform:translateX(-50%) translateY(-15px)} }
+        .booking-filter-btn { margin:0 5px; padding:6px 15px; border-radius:20px; cursor:pointer; background:#1a1a35; color:#ccc; border:2px solid #333; }
+        .booking-filter-btn.active { background:#d4a847; color:#000; border-color:#d4a847; }
+        .panel-form { background:#111128; padding:15px; border-radius:12px; margin-bottom:20px; border:1px solid #333; }
+        .panel-form label { display:block; margin-top:8px; font-weight:700; color:#ccc; font-size:0.8rem; }
+        .panel-form input, .panel-form select { width:100%; padding:12px; margin:4px 0; background:#1a1a2e; border:1px solid #555; border-radius:8px; color:#fff; font-size:0.9rem; }
+        .panel-form .form-row { display:flex; gap:10px; }
+        .panel-form .form-row > * { flex:1; }
+        .delete-booking-btn { background:none; border:none; color:#ff0040; cursor:pointer; font-size:1.2rem; }
+        .edit-booking-btn { background:none; border:none; color:#00ff41; cursor:pointer; font-size:1.2rem; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="ancient-runes">◈ ⬡ ◈ ⬡ ◈ ⬡ ◈</div>
+        <div class="ancient-circle"><div class="ancient-ring"></div><div class="ancient-ring"></div><div class="ancient-ring"></div><div class="ancient-symbol">👁️</div></div>
+        <div class="ancient-progress-container"><div class="ancient-progress-bar" id="ancientProgress"></div></div>
+        <div class="ancient-text" id="ancientStatus">AWAKENING THE ARCADE...</div>
+    </div>
+    <div id="mainApp">
+        <canvas id="particleCanvas"></canvas>
+        <nav class="navbar">
+            <button class="nav-btn active" data-section="home">🏠 Home</button>
+            <button class="nav-btn" data-section="ps5">🎮 PS5</button>
+            <button class="nav-btn" data-section="pool">🎱 Pool</button>
+            <button class="nav-btn" data-section="collection">📊 Panel</button>
+            <button class="nav-btn" data-section="booking">📋 Bookings</button>
+        </nav>
+        <section class="section active" id="section-home"><div class="container"><h2 class="section-title" id="brandDisplay">⚡ GAMING ZONE HQ ⚡</h2><div class="home-grid">
+            <div class="home-card rgb-border rgb-glow"><h3>🕹️ CONSOLES & GAMES</h3><div class="consoles-games-grid" id="consolesGamesGrid"></div><p style="text-align:center;color:#666;font-size:0.8rem;" id="noConsolesMsg">No consoles/games added yet.</p></div>
+            <div class="home-card rgb-border rgb-glow"><h3>💰 RATES</h3><table class="rate-table" id="rateTable"><thead><tr><th>Console</th><th>Duration</th><th>Rate</th></tr></thead><tbody></tbody></table><p style="text-align:center;color:#666;font-size:0.8rem;" id="noRatesMsg">No rates added yet.</p></div>
+            <div class="home-card rgb-border rgb-glow"><h3>🎁 OFFERS</h3><ul id="offersList" style="list-style:none;padding:0;"></ul><p style="text-align:center;color:#666;font-size:0.8rem;" id="noOffersMsg">No offers added yet.</p></div>
+            <div class="home-card rgb-border rgb-glow"><h3>⏰ TIME SLOTS</h3><table class="time-slot-table" id="timeSlotTable"><thead><tr><th>Slot</th><th>Time</th><th>Status</th></tr></thead><tbody></tbody></table><p style="text-align:center;color:#666;font-size:0.8rem;" id="noSlotsMsg">No time slots added yet.</p></div>
+            <div class="home-card rgb-border rgb-glow"><h3>👑 MEMBERSHIP</h3><div class="membership-cards" id="membershipCardsContainer"></div><p style="text-align:center;color:#666;font-size:0.8rem;" id="noMembershipMsg">No memberships added yet.</p></div>
+            <div class="home-card rgb-border rgb-glow"><h3>📞 CONTACT</h3><div class="contact-info" id="contactInfo"><p>📱 <span class="highlight" id="contactPhone">+91 98765 43210</span></p><p>📧 <span class="highlight" id="contactEmail">gamingzone@email.com</span></p><p>📍 <span class="highlight" id="contactAddress">123 Gaming Street, Neon City</span></p><p>💬 WhatsApp: <span class="highlight" id="contactWhatsapp">+919876543210</span></p><p>📸 Instagram: <span class="highlight" id="contactInstagram">@gamingzone_hq</span></p></div></div>
+            <div class="home-card rgb-border rgb-glow"><h3>🗺️ LOCATION</h3><div class="map-container" id="mapContainer"><div class="location-badge">📍 GAMING ZONE HQ</div><iframe id="mapIframe" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3887.5!2d80.2!3d13.0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z!5e0!3m2!1sen!2sin!4v1700000000000" allowfullscreen="" loading="lazy"></iframe></div></div>
+        </div></div></section>
+        <section class="section" id="section-ps5"><div class="container"><h2 class="section-title">🎮 PS5 GAMES</h2><div class="ps5-grid-container" id="ps5Grid"></div><p style="text-align:center;color:#666;font-size:0.8rem;" id="noGamesMsg">No games added yet.</p></div></section>
+        <section class="section" id="section-pool"><div class="container"><h2 class="section-title">🎱 POOL TABLE</h2><div id="poolInfo" style="text-align:center;margin-bottom:15px;"><h3 style="color:#fff;font-size:1rem;">Rate: <span style="color:#00ff41;" id="poolRateDisplay">₹0</span></h3></div><div id="poolGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:15px;"></div><p style="text-align:center;color:#666;font-size:0.8rem;" id="noPoolMsg">No pool photos added yet.</p></div></section>
+        <!-- Panel tab with manual form and updated collection -->
+        <section class="section" id="section-collection"><div class="container">
+            <h2 class="section-title">📊 PANEL</h2>
+            <div class="panel-form" id="panelManualForm">
+                <h3 style="color:#d4a847;margin-bottom:10px;" id="panelFormTitle">➕ Add Manual Booking</h3>
+                <div class="form-row">
+                    <div><label>Name (Optional)</label><input type="text" id="panelBookName" placeholder="Customer name"></div>
+                    <div><label>Payment Method</label><select id="panelPaymentMethod"><option value="Cash">Cash</option><option value="GPay">GPay</option></select></div>
+                </div>
+                <div class="form-row">
+                    <div><label>Type</label><select id="panelBookType"><option value="ps5">PS5</option><option value="pool">Pool</option></select></div>
+                    <div id="panelScreenDiv"><label>Screen</label><select id="panelBookScreen"></select></div>
+                </div>
+                <div class="form-row">
+                    <div><label>Game/Item</label><input type="text" id="panelBookItem" list="gameList" placeholder="Game or activity"><datalist id="gameList"></datalist></div>
+                    <div><label>Time (e.g., 2:00 PM)</label><input type="text" id="panelBookTime" placeholder="Manual time entry"></div>
+                </div>
+                <div class="form-row">
+                    <div><label>Rate (₹)</label><input type="number" id="panelBookRate" value="0"></div>
+                    <div><label>Players</label><input type="number" id="panelBookPlayers" value="1" min="1"></div>
+                </div>
+                <div class="form-row">
+                    <div style="display:flex;align-items:center;gap:10px;"><label style="margin:0;">Extra Controller</label><input type="checkbox" id="panelExtraController" style="width:auto;margin:0;"></div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <button class="btn btn-gold btn-full" onclick="savePanelBooking()" id="panelSaveBtn">💾 Save Booking</button>
+                    <button class="btn btn-danger btn-full" onclick="cancelEdit()" id="panelCancelBtn" style="display:none;">✕ Cancel</button>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="color:#d4a847;">Daily Collection</h3>
+                <button class="btn btn-danger btn-sm" onclick="closeDay()">🔒 Close Day</button>
+            </div>
+            <div id="collectionContent" style="overflow-x:auto;"></div>
+        </div></section>
+        <!-- Bookings tab (unchanged) -->
+        <section class="section" id="section-booking"><div class="container">
+            <h2 class="section-title">📋 BOOKINGS</h2>
+            <div style="text-align:center;margin-bottom:15px;">
+                <button class="btn btn-rgb btn-sm" onclick="openAdminAddBooking()">➕ Add Booking</button>
+                <button class="btn btn-sm booking-filter-btn active" onclick="filterBookings('today')">Today</button>
+                <button class="btn btn-sm booking-filter-btn" onclick="filterBookings('yesterday')">Yesterday</button>
+                <button class="btn btn-sm btn-gold" onclick="downloadBookingsCSV()">📥 Download CSV</button>
+            </div>
+            <div id="bookingsList" style="overflow-x:auto;"></div>
+        </div></section>
+    </div>
+    <!-- Booking Modal (public & admin) -->
+    <div class="modal-overlay" id="bookingModal" style="display:none;">
+        <div class="modal rgb-border">
+            <button class="close-btn" onclick="closeBookingModal()">✕</button>
+            <h3 id="modalTitle">📋 Book Slot</h3>
+            <p id="modalItemName" style="color:#00ff41;margin-bottom:12px;"></p>
+            <p id="modalMaxPlayers" style="color:#aaa;font-size:0.8rem;margin-bottom:10px;"></p>
+            <div id="screenSelectionDiv" style="display:none;">
+                <label>🎮 Select Screen</label>
+                <select id="bookScreen"></select>
+            </div>
+            <label>Your Name</label><input type="text" id="bookName" placeholder="Enter name">
+            <label>Phone Number</label><input type="text" id="bookPhone" placeholder="WhatsApp number">
+            <label id="slotLabel">Time Slot</label><select id="bookSlot"></select>
+            <div id="ps5ExtraOptions" style="display:none;">
+                <label>Number of Players</label><input type="number" id="bookPlayers" min="1" value="1" max="4">
+                <div class="checkbox-row">
+                    <input type="checkbox" id="bookExtraController">
+                    <label for="bookExtraController">🕹️ Extra Controller (+₹<span id="extraControllerPriceDisplay">50</span>)</label>
+                </div>
+            </div>
+            <p id="totalPriceDisplay" style="color:#00ff41;font-weight:700;margin-top:10px;display:none;">Total: ₹<span id="totalPrice">0</span></p>
+            <button class="btn btn-whatsapp" id="btnWhatsappConfirm" style="width:100%;margin-top:12px;" onclick="submitBooking()">💬 Confirm & WhatsApp</button>
+            <button class="btn btn-gold" id="btnAdminSave" style="width:100%;margin-top:12px; display:none;" onclick="submitBooking()">💾 Save Booking</button>
+        </div>
+    </div>
+    <!-- Admin Panel (gear icon) -->
+    <div id="adminPanel">
+        <button class="btn-close-admin" onclick="closeAdmin()">✕ CLOSE ADMIN</button>
+        <div class="admin-container"><h2>🛠️ ADMIN PANEL</h2>
+            <div class="admin-section"><h3>🏷️ Brand Name</h3><input type="text" id="adminBrandName" placeholder="Enter brand name"><button class="btn btn-gold btn-sm btn-full" onclick="saveBrandName()">💾 Save Brand</button></div>
+            <div class="admin-section"><h3>📞 Contact Info</h3><label>Phone</label><input type="text" id="adminContactPhone" placeholder="+91 98765 43210"><label>Email</label><input type="text" id="adminContactEmail" placeholder="email@example.com"><label>Address</label><input type="text" id="adminContactAddress" placeholder="Address"><label>WhatsApp (no +)</label><input type="text" id="adminContactWhatsapp" placeholder="919876543210"><label>Instagram</label><input type="text" id="adminContactInstagram" placeholder="username"><button class="btn btn-gold btn-sm btn-full" onclick="saveContactInfo()">💾 Save Contact</button></div>
+            <div class="admin-section"><h3>🗺️ Google Maps URL</h3><input type="url" id="adminMapUrl" placeholder="Paste embed URL"><button class="btn btn-gold btn-sm btn-full" onclick="saveMapUrl()">💾 Update Map</button></div>
+            <div class="admin-section"><h3>🔐 Admin PIN</h3><label>Current PIN</label><input type="password" id="adminCurrentPin" placeholder="Current PIN"><label>New PIN (4-6 digits)</label><input type="password" id="adminNewPin" placeholder="New PIN"><button class="btn btn-gold btn-sm btn-full" onclick="changeAdminPin()">🔒 Change PIN</button></div>
+            <div class="admin-section"><h3>🎮 Screens</h3><div class="admin-add-row"><input type="text" id="newScreenName" placeholder="Screen name"><button class="btn btn-rgb btn-sm" onclick="addScreen()">➕ Add Screen</button></div><div id="adminScreensList"></div></div>
+            <div class="admin-section"><h3>🕹️ Consoles & Games</h3><input type="text" id="newConsoleGameName" placeholder="Name"><input type="url" id="newConsoleGameUrl" placeholder="Image URL"><input type="file" id="newConsoleGameFile" accept="image/*"><button class="btn btn-rgb btn-sm btn-full" onclick="addConsoleGame()">➕ Add</button><div id="adminConsolesGamesList"></div></div>
+            <div class="admin-section"><h3>🎮 PS5 Games</h3><input type="text" id="newGameName" placeholder="Game name"><input type="number" id="newGameMaxPlayers" value="4" min="1"><input type="url" id="newGameImageUrl" placeholder="Image URL"><input type="file" id="newGameImageFile" accept="image/*"><button class="btn btn-rgb btn-sm btn-full" onclick="addPS5Game()">➕ Add Game</button><div id="adminPS5List"></div></div>
+            <div class="admin-section"><h3>🎱 Pool Table</h3><input type="number" id="poolRate" placeholder="Rate"><button class="btn btn-gold btn-sm btn-full" onclick="savePoolRate()">💾 Save Rate</button><input type="file" id="newPoolPhoto" accept="image/*"><button class="btn btn-rgb btn-sm btn-full" onclick="addPoolPhoto()">➕ Add Photo</button><div id="adminPoolPhotos"></div></div>
+            <div class="admin-section"><h3>💰 Hourly Rates</h3><div id="adminHourlyRates"></div><div class="admin-add-row"><input type="text" id="newRateConsole" placeholder="Console"><input type="text" id="newRateDuration" placeholder="1 HOUR"><input type="number" id="newRatePrice" placeholder="₹"><button class="btn btn-rgb btn-sm" onclick="addHourlyRate()">➕</button></div><label>Extra Controller Price (₹)</label><input type="number" id="adminExtraControllerPrice" value="50"><button class="btn btn-gold btn-sm btn-full" onclick="saveHourlyRates()">💾 Save Rates</button></div>
+            <div class="admin-section"><h3>👑 Membership</h3><div id="adminMembershipList"></div><div class="admin-add-row"><input type="text" id="newMembershipName" placeholder="Plan name"><input type="number" id="newMembershipPrice" placeholder="₹"><input type="text" id="newMembershipDuration" placeholder="2 Hrs/day"><select id="newMembershipType"><option value="regular">Regular</option><option value="premium">Premium</option></select><button class="btn btn-rgb btn-sm" onclick="addMembership()">➕</button></div><button class="btn btn-gold btn-sm btn-full" onclick="saveMemberships()">💾 Save Plans</button></div>
+            <div class="admin-section"><h3>🎁 Offers</h3><div class="admin-add-row"><input type="text" id="newOfferText" placeholder="Offer description"><button class="btn btn-rgb btn-sm" onclick="addOffer()">➕</button></div><div id="adminOffersList"></div></div>
+            <div class="admin-section"><h3>⏰ Time Slots (PS5/Pool)</h3>
+                <div id="adminTimeSlots"></div>
+                <div class="admin-add-row">
+                    <input type="text" id="newSlotName" placeholder="Slot name">
+                    <input type="text" id="newSlotTime" placeholder="Time e.g., 12:00-13:00">
+                    <select id="newSlotType"><option value="PS5">PS5</option><option value="Pool">Pool</option></select>
+                    <button class="btn btn-rgb btn-sm" onclick="addTimeSlot()">➕</button>
+                </div>
+                <button class="btn btn-gold btn-sm btn-full" onclick="saveTimeSlots()">💾 Save Slots</button>
+            </div>
+            <div class="admin-section">
+                <h3>📋 Bookings</h3>
+                <button class="btn btn-sm btn-gold" style="margin-bottom:8px;" onclick="downloadAllBookingsCSV()">📥 Download All CSV</button>
+                <div id="adminBookingsList"></div>
+            </div>
+            <div class="admin-section" style="background:#330000;border-color:#ff0040;"><h3 style="color:#ff0040;">⚠️ Reset All Data</h3><p style="color:#ff6666;font-size:0.8rem;">Erase all data permanently.</p><button class="btn btn-danger" style="width:100%;" onclick="resetAllData()">🧹 Reset Everything</button></div>
+        </div>
+    </div>
+    <div class="floating-btns"><button class="float-btn" id="adminAccessBtn" title="Admin Panel">⚙️</button></div>
+    <div id="toastContainer"></div>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDaOpMOyy2VIkWeaoF-e7E6dAec3mMX6DA",
+            authDomain: "cosmics-f8ff5.firebaseapp.com",
+            databaseURL: "https://cosmics-f8ff5-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "cosmics-f8ff5",
+            storageBucket: "cosmics-f8ff5.firebasestorage.app",
+            messagingSenderId: "691077739898",
+            appId: "1:691077739898:web:5b601945acedcbe11552c3"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let brandName = '⚡ GAMING ZONE HQ ⚡';
+        let contact = { phone: '+91 98765 43210', email: 'gamingzone@email.com', address: '123 Gaming Street, Neon City', whatsapp: '919876543210', instagram: 'gamingzone_hq' };
+        let mapEmbed = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3887.5!2d80.2!3d13.0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z!5e0!3m2!1sen!2sin!4v1700000000000';
+        let adminPIN = '1234';
+        let screens = ['Screen 1', 'Screen 2', 'Screen 3', 'Screen 4'];
+        let consolesGames = [], ps5Games = [], poolPhotos = [], poolRate = 0, hourlyRates = {}, memberships = [];
+        let offers = [], timeSlots = [], bookings = [], extraControllerPrice = 50;
+        let dataLoaded = false;
+        const progressEl = document.getElementById('ancientProgress');
+        const statusEl = document.getElementById('ancientStatus');
+        const statuses = ['AWAKENING THE ARCADE...','CHARGING ANCIENT POWER...','CALIBRATING RGB MATRIX...','SUMMONING GAMING SPIRITS...','ALMOST READY...'];
+        const loadingStartTime = Date.now();
+        let currentBookingFilter = 'today';
+        let editingBookingIndex = -1;
+
+        function updateLoadingProgress() {
+            if (dataLoaded) return;
+            const elapsed = Date.now() - loadingStartTime;
+            const progress = Math.min(100, (elapsed / 10000) * 100);
+            progressEl.style.width = progress + '%';
+            statusEl.textContent = statuses[Math.min(Math.floor(progress / 100 * statuses.length), statuses.length - 1)];
+            if (!dataLoaded) requestAnimationFrame(updateLoadingProgress);
+        }
+
+        function finishLoading() {
+            if (dataLoaded) return;
+            dataLoaded = true;
+            progressEl.style.width = '100%';
+            statusEl.textContent = 'READY!';
+            document.getElementById('loadingScreen').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('mainApp').classList.add('visible');
+                initParticles();
+                startListeners();
+                document.getElementById('loadingScreen').style.display = 'none';
+            }, 400);
+        }
+        setTimeout(() => { if (!dataLoaded) { showToast('⚠️ Slow connection...'); finishLoading(); } }, 8000);
+
+        function initParticles() {
+            const canvas = document.getElementById('particleCanvas');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            const ctx = canvas.getContext('2d'), particles = [];
+            const colors = ['#ff0040','#00ff41','#0080ff','#ff00ff','#ffff00','#00ffff'];
+            for (let i = 0; i < 50; i++) particles.push({
+                x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+                vx: (Math.random()-0.5)*0.5, vy: (Math.random()-0.5)*0.5,
+                s: Math.random()*2+1, c: colors[Math.floor(Math.random()*colors.length)]
+            });
+            function anim() {
+                if (!document.getElementById('mainApp').classList.contains('visible')) return;
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx; p.y += p.vy;
+                    if(p.x<0)p.x=canvas.width; if(p.x>canvas.width)p.x=0;
+                    if(p.y<0)p.y=canvas.height; if(p.y>canvas.height)p.y=0;
+                    ctx.beginPath(); ctx.arc(p.x,p.y,p.s,0,Math.PI*2);
+                    ctx.fillStyle=p.c; ctx.fill();
+                });
+                requestAnimationFrame(anim);
+            }
+            anim();
+            window.addEventListener('resize', () => { canvas.width=window.innerWidth; canvas.height=window.innerHeight; });
+        }
+
+        function loadAllData() {
+            db.ref('/').once('value').then(snapshot => {
+                const data = snapshot.val();
+                if (data) {
+                    brandName = data.brandName || brandName; contact = data.contact || contact;
+                    mapEmbed = data.mapEmbed || mapEmbed; adminPIN = data.adminPIN || '1234';
+                    screens = data.screens ? Object.values(data.screens) : ['Screen 1','Screen 2','Screen 3','Screen 4'];
+                    consolesGames = data.consolesGames ? Object.values(data.consolesGames) : [];
+                    ps5Games = data.ps5Games ? Object.values(data.ps5Games) : [];
+                    poolPhotos = data.poolPhotos ? Object.values(data.poolPhotos) : [];
+                    poolRate = data.poolRate || 0; hourlyRates = data.hourlyRates || {};
+                    memberships = data.memberships ? Object.values(data.memberships) : [];
+                    offers = data.offers ? Object.values(data.offers) : [];
+                    const rawSlots = data.timeSlots ? Object.values(data.timeSlots) : [];
+                    timeSlots = rawSlots.map(s => ({ ...s, type: s.type || 'PS5' }));
+                    bookings = data.bookings ? Object.values(data.bookings) : [];
+                    extraControllerPrice = data.extraControllerPrice || 50;
+                }
+                applySettings(); renderAll(); updateEmpty(); populateAdmin(); populatePanelForm();
+                finishLoading();
+            }).catch(err => { finishLoading(); });
+        }
+
+        function startListeners() {
+            db.ref('brandName').on('value', s => { if(s.exists()) { brandName=s.val(); applySettings(); renderHome(); populateAdmin(); } });
+            db.ref('contact').on('value', s => { if(s.exists()) { contact=s.val(); applySettings(); populateAdmin(); } });
+            db.ref('mapEmbed').on('value', s => { if(s.exists()) { mapEmbed=s.val(); applySettings(); populateAdmin(); } });
+            db.ref('adminPIN').on('value', s => { if(s.exists()) adminPIN=s.val(); });
+            db.ref('screens').on('value', s => { screens = s.exists() ? Object.values(s.val()) : ['Screen 1','Screen 2','Screen 3','Screen 4']; populateAdmin(); populatePanelForm(); });
+            db.ref('consolesGames').on('value', s => { consolesGames=s.exists()?Object.values(s.val()):[]; renderHome(); populateAdmin(); updateEmpty(); });
+            db.ref('ps5Games').on('value', s => { ps5Games=s.exists()?Object.values(s.val()):[]; renderPS5(); populateAdmin(); updateEmpty(); populatePanelForm(); });
+            db.ref('poolPhotos').on('value', s => { poolPhotos=s.exists()?Object.values(s.val()):[]; renderPool(); populateAdmin(); updateEmpty(); });
+            db.ref('poolRate').on('value', s => { poolRate=s.val()||0; renderPool(); populateAdmin(); updateEmpty(); });
+            db.ref('hourlyRates').on('value', s => { hourlyRates=s.val()||{}; renderHome(); populateAdmin(); updateEmpty(); });
+            db.ref('memberships').on('value', s => { memberships=s.exists()?Object.values(s.val()):[]; renderHome(); populateAdmin(); updateEmpty(); });
+            db.ref('offers').on('value', s => { offers=s.exists()?Object.values(s.val()):[]; renderHome(); populateAdmin(); updateEmpty(); });
+            db.ref('timeSlots').on('value', s => {
+                const raw = s.exists() ? Object.values(s.val()) : [];
+                timeSlots = raw.map(s => ({ ...s, type: s.type || 'PS5' }));
+                renderHome(); populateAdmin(); updateEmpty();
+            });
+            db.ref('bookings').on('value', s => { bookings=s.exists()?Object.values(s.val()):[]; renderBookings(); populateAdmin(); renderCollection(); });
+            db.ref('extraControllerPrice').on('value', s => { extraControllerPrice = s.val() || 50; populateAdmin(); });
+        }
+
+        function applySettings() {
+            document.getElementById('siteTitle').textContent = brandName;
+            document.getElementById('brandDisplay').textContent = brandName;
+            document.getElementById('contactPhone').textContent = contact.phone;
+            document.getElementById('contactEmail').textContent = contact.email;
+            document.getElementById('contactAddress').textContent = contact.address;
+            document.getElementById('contactWhatsapp').textContent = contact.whatsapp;
+            document.getElementById('contactInstagram').textContent = '@' + contact.instagram;
+            document.getElementById('mapIframe').src = mapEmbed;
+        }
+
+        function updateEmpty() {
+            document.getElementById('noRatesMsg').style.display = Object.keys(hourlyRates).length===0?'block':'none';
+            document.getElementById('noOffersMsg').style.display = offers.length===0?'block':'none';
+            document.getElementById('noSlotsMsg').style.display = timeSlots.length===0?'block':'none';
+            document.getElementById('noMembershipMsg').style.display = memberships.length===0?'block':'none';
+            document.getElementById('noGamesMsg').style.display = ps5Games.length===0?'block':'none';
+            document.getElementById('noPoolMsg').style.display = poolPhotos.length===0?'block':'none';
+            document.getElementById('noConsolesMsg').style.display = consolesGames.length===0?'block':'none';
+            document.getElementById('poolRateDisplay').textContent = '₹' + poolRate;
+        }
+
+        function renderAll() { renderHome(); renderPS5(); renderPool(); renderBookings(); renderCollection(); }
+
+        function renderHome() {
+            document.getElementById('consolesGamesGrid').innerHTML = consolesGames.map(c => `<div class="console-game-item"><img src="${c.image||''}" alt="${esc(c.name)}" onerror="this.style.display='none'"><span>${esc(c.name)}</span></div>`).join('');
+            const rb = document.querySelector('#rateTable tbody'); if(rb) rb.innerHTML = '';
+            Object.entries(hourlyRates).forEach(([con, rates]) => { if(rates) rates.forEach(r => { if(rb) rb.innerHTML += `<tr><td>${con}</td><td>${r.duration}</td><td>₹${r.price}</td></tr>`; }); });
+            document.getElementById('offersList').innerHTML = offers.map(o => `<li style="padding:4px 0;border-bottom:1px solid #222;font-size:0.8rem;">${esc(o)}</li>`).join('');
+            document.querySelector('#timeSlotTable tbody').innerHTML = timeSlots.map(s => `<tr><td>${s.slot} (${s.type||'PS5'})</td><td>${s.time}</td><td class="${s.status.toLowerCase()}">${s.status}</td></tr>`).join('');
+            document.getElementById('membershipCardsContainer').innerHTML = memberships.map(m => `<div class="membership-card ${m.type==='premium'?'premium':''}"><h4>${esc(m.name)}</h4><div class="price">₹${m.price}<span>/mo</span></div><div class="duration">${esc(m.duration||'')}</div></div>`).join('');
+        }
+
+        function renderPS5() {
+            document.getElementById('ps5Grid').innerHTML = ps5Games.map(g => {
+                const maxPlayers = g.maxPlayers ? `👥 Max ${g.maxPlayers} players` : '';
+                return `<div class="game-card rgb-border rgb-glow"><div class="card-img">${g.image?`<img src="${g.image}" alt="${esc(g.name)}">`:'🎮'}</div><div class="card-body"><h3>${esc(g.name)}</h3><div class="max-players">${maxPlayers}</div><button class="btn btn-rgb" onclick="event.stopPropagation();openBooking('${esc(g.name)}', true, ${g.maxPlayers||4})">📋 BOOK</button></div></div>`;
+            }).join('');
+        }
+
+        function renderPool() {
+            document.getElementById('poolInfo').innerHTML = `<h3>Rate: <span style="color:#00ff41;">₹${poolRate}</span></h3>`;
+            document.getElementById('poolGrid').innerHTML = poolPhotos.map(img => `<div class="pool-card rgb-border rgb-glow"><div class="card-img"><img src="${img}" alt="Pool"></div></div>`).join('');
+            if(poolPhotos.length>0) document.getElementById('poolInfo').innerHTML += `<button class="btn btn-rgb" onclick="openBooking('Pool Table')">🎱 BOOK POOL TABLE</button>`;
+        }
+
+        function renderBookings() {
+            const container = document.getElementById('bookingsList');
+            if (!container) return;
+            const now = new Date();
+            let start, end;
+            if (currentBookingFilter === 'today') {
+                start = new Date(now); start.setHours(0,0,0,0);
+                end = new Date(now); end.setHours(23,59,59,999);
+            } else {
+                const yesterday = new Date(now); yesterday.setDate(yesterday.getDate()-1);
+                start = new Date(yesterday); start.setHours(0,0,0,0);
+                end = new Date(yesterday); end.setHours(23,59,59,999);
+            }
+            const filtered = bookings.filter(b => b.timestamp >= start.getTime() && b.timestamp <= end.getTime());
+            if (filtered.length === 0) {
+                container.innerHTML = `<p style="text-align:center;color:#666;">No bookings for ${currentBookingFilter}.</p>`;
+                return;
+            }
+            let html = `<table class="time-slot-table" style="min-width:500px;font-size:0.7rem;"><thead><tr><th>Screen</th><th>Item</th><th>Slot</th><th>Date & Time</th></tr></thead><tbody>`;
+            filtered.forEach(b => {
+                const screen = b.screenName || 'Pool Table';
+                const slot = b.slot || b.duration;
+                const dateTime = new Date(b.timestamp).toLocaleString();
+                html += `<tr><td>${esc(screen)}</td><td>${esc(b.item)}</td><td>${slot}</td><td>${dateTime}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function renderCollection() {
+            const container = document.getElementById('collectionContent');
+            if (!container) return;
+            const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+            const todayEnd = new Date(); todayEnd.setHours(23,59,59,999);
+            const todayBookings = bookings.filter(b => b.timestamp >= todayStart.getTime() && b.timestamp <= todayEnd.getTime());
+            if (todayBookings.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#666;">No bookings today.</p>';
+                return;
+            }
+            let totalRevenue = 0;
+            let html = `<table class="time-slot-table" style="min-width:600px;font-size:0.75rem;"><thead><tr><th>Screen/Type</th><th>Game/Item</th><th>Slot</th><th>Name</th><th>Rate</th><th>Pay</th><th>Time</th><th>Edit</th><th>Del</th></tr></thead><tbody>`;
+            todayBookings.forEach(b => {
+                totalRevenue += (b.price||0);
+                const originalIndex = bookings.indexOf(b);
+                const screen = b.screenName || (b.type==='pool'?'Pool Table':'');
+                const slot = b.slot || b.duration;
+                const time12 = new Date(b.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', hour12:true});
+                const payment = b.paymentMethod || 'Cash';
+                html += `<tr>
+                    <td>${esc(screen)}</td>
+                    <td>${esc(b.item)}</td>
+                    <td>${slot}</td>
+                    <td>${esc(b.name||'')}</td>
+                    <td>₹${b.price||0}</td>
+                    <td>${payment}</td>
+                    <td>${time12}</td>
+                    <td><button class="edit-booking-btn" onclick="editBookingFromCollection(${originalIndex})">✏️</button></td>
+                    <td><button class="delete-booking-btn" onclick="deleteBookingByIndex(${originalIndex})">🗑️</button></td>
+                </tr>`;
+            });
+            html += `</tbody></table><div style="text-align:right;margin-top:15px;font-size:1.2rem;color:#d4a847;">💰 Total Collection: <strong>₹${totalRevenue}</strong></div>`;
+            container.innerHTML = html;
+        }
+
+        window.editBookingFromCollection = function(index) {
+            if (!promptAdminPin()) return;
+            const booking = bookings[index];
+            if (!booking) return;
+            editingBookingIndex = index;
+            document.getElementById('panelBookName').value = booking.name || '';
+            document.getElementById('panelPaymentMethod').value = booking.paymentMethod || 'Cash';
+            document.getElementById('panelBookType').value = booking.type || 'ps5';
+            document.getElementById('panelBookType').dispatchEvent(new Event('change'));
+            if (booking.type === 'ps5') {
+                document.getElementById('panelBookScreen').value = booking.screenName || screens[0];
+            }
+            document.getElementById('panelBookItem').value = booking.item || '';
+            document.getElementById('panelBookTime').value = booking.slot || '';
+            document.getElementById('panelBookRate').value = booking.price || 0;
+            document.getElementById('panelBookPlayers').value = booking.players || 1;
+            document.getElementById('panelExtraController').checked = booking.extraController || false;
+            document.getElementById('panelFormTitle').textContent = '✏️ Edit Booking';
+            document.getElementById('panelSaveBtn').textContent = '💾 Update Booking';
+            document.getElementById('panelCancelBtn').style.display = 'inline-block';
+            window.scrollTo({ top: document.getElementById('panelManualForm').offsetTop - 80, behavior: 'smooth' });
+        };
+
+        window.cancelEdit = function() {
+            editingBookingIndex = -1;
+            clearPanelForm();
+            document.getElementById('panelFormTitle').textContent = '➕ Add Manual Booking';
+            document.getElementById('panelSaveBtn').textContent = '💾 Save Booking';
+            document.getElementById('panelCancelBtn').style.display = 'none';
+        };
+
+        function clearPanelForm() {
+            document.getElementById('panelBookName').value = '';
+            document.getElementById('panelPaymentMethod').value = 'Cash';
+            document.getElementById('panelBookType').value = 'ps5';
+            document.getElementById('panelBookType').dispatchEvent(new Event('change'));
+            document.getElementById('panelBookItem').value = '';
+            document.getElementById('panelBookTime').value = '';
+            document.getElementById('panelBookRate').value = '0';
+            document.getElementById('panelBookPlayers').value = '1';
+            document.getElementById('panelExtraController').checked = false;
+        }
+
+        window.savePanelBooking = function() {
+            if (!promptAdminPin()) return;
+            const name = document.getElementById('panelBookName').value.trim() || 'Walk-in';
+            const type = document.getElementById('panelBookType').value;
+            const screen = type==='ps5' ? document.getElementById('panelBookScreen').value : '';
+            const item = document.getElementById('panelBookItem').value.trim() || (type==='ps5'?ps5Games[0]?.name||'PS5 Game':'Pool Table');
+            const time = document.getElementById('panelBookTime').value.trim();
+            if (!time) return showToast('⚠️ Enter time');
+            const rate = parseInt(document.getElementById('panelBookRate').value) || 0;
+            const players = parseInt(document.getElementById('panelBookPlayers').value) || 1;
+            const extra = document.getElementById('panelExtraController').checked;
+            const payment = document.getElementById('panelPaymentMethod').value;
+
+            const bookingData = {
+                name, phone: '', type, screenName: screen, item, slot: time, price: rate,
+                players, extraController: extra, paymentMethod: payment,
+                timestamp: editingBookingIndex >=0 ? bookings[editingBookingIndex].timestamp : Date.now()
+            };
+
+            if (editingBookingIndex >= 0) {
+                bookings[editingBookingIndex] = bookingData;
+                db.ref('bookings').set(bookings).then(() => {
+                    showToast('✅ Booking updated');
+                    cancelEdit();
+                });
+            } else {
+                bookings.push(bookingData);
+                db.ref('bookings').set(bookings).then(() => {
+                    showToast('✅ Booking added');
+                    clearPanelForm();
+                });
+            }
+        };
+
+        window.deleteBookingByIndex = function(index) {
+            if (!promptAdminPin()) return;
+            bookings.splice(index, 1);
+            db.ref('bookings').set(bookings);
+        };
+
+        window.closeDay = function() {
+            if (!promptAdminPin()) return;
+            const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+            const todayEnd = new Date(); todayEnd.setHours(23,59,59,999);
+            const todayBookings = bookings.filter(b => b.timestamp >= todayStart.getTime() && b.timestamp <= todayEnd.getTime());
+            const total = todayBookings.reduce((sum,b) => sum + (b.price||0), 0);
+            if (confirm(`Today's total collection is ₹${total}. Delete all today's bookings and start fresh?`)) {
+                const otherBookings = bookings.filter(b => b.timestamp < todayStart.getTime() || b.timestamp > todayEnd.getTime());
+                bookings = otherBookings;
+                db.ref('bookings').set(bookings).then(() => showToast('🧹 Day closed, bookings cleared.'));
+            }
+        };
+
+        function populatePanelForm() {
+            const screenSelect = document.getElementById('panelBookScreen');
+            screenSelect.innerHTML = screens.map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('panelScreenDiv').style.display = document.getElementById('panelBookType').value==='ps5'?'block':'none';
+            document.getElementById('panelBookType').onchange = () => {
+                document.getElementById('panelScreenDiv').style.display = document.getElementById('panelBookType').value==='ps5'?'block':'none';
+            };
+            document.getElementById('gameList').innerHTML = ps5Games.map(g => `<option value="${esc(g.name)}">`).join('');
+        }
+
+        window.openBooking = function(item, ps5Mode = false, maxPlayers = 4, adminMode = false) {
+            document.getElementById('modalItemName').textContent = item;
+            document.getElementById('bookingModal').dataset.ps5Mode = ps5Mode ? '1' : '0';
+            document.getElementById('bookingModal').dataset.adminMode = adminMode ? '1' : '0';
+            const screenDiv = document.getElementById('screenSelectionDiv');
+            const screenSelect = document.getElementById('bookScreen');
+            const slotSelect = document.getElementById('bookSlot');
+            const slotLabel = document.getElementById('slotLabel');
+            const ps5Options = document.getElementById('ps5ExtraOptions');
+            const totalPriceDisplay = document.getElementById('totalPriceDisplay');
+            const btnWhatsapp = document.getElementById('btnWhatsappConfirm');
+            const btnSave = document.getElementById('btnAdminSave');
+            document.getElementById('extraControllerPriceDisplay').textContent = extraControllerPrice;
+            document.getElementById('bookName').value = '';
+            document.getElementById('bookPhone').value = '';
+
+            if (adminMode) {
+                btnWhatsapp.style.display = 'none';
+                btnSave.style.display = 'block';
+            } else {
+                btnWhatsapp.style.display = 'block';
+                btnSave.style.display = 'none';
+            }
+
+            if (ps5Mode) {
+                screenDiv.style.display = 'block';
+                slotLabel.textContent = 'Select Slot (PS5)';
+                ps5Options.style.display = 'block';
+                totalPriceDisplay.style.display = 'block';
+                document.getElementById('bookPlayers').value = 1;
+                document.getElementById('bookExtraController').checked = false;
+                document.getElementById('modalMaxPlayers').textContent = `Max Players: ${maxPlayers}`;
+                screenSelect.innerHTML = screens.map(s => `<option value="${s}">${s}</option>`).join('');
+                screenSelect.value = screens[0] || '';
+                updateBookingModalSlots();
+                screenSelect.onchange = updateBookingModalSlots;
+                slotSelect.onchange = updateTotalPrice;
+                document.getElementById('bookExtraController').onchange = updateTotalPrice;
+                document.getElementById('bookPlayers').onchange = updateTotalPrice;
+            } else {
+                screenDiv.style.display = 'none';
+                slotLabel.textContent = 'Select Slot (Pool)';
+                ps5Options.style.display = 'none';
+                totalPriceDisplay.style.display = 'none';
+                document.getElementById('modalMaxPlayers').textContent = '';
+                const poolSlots = timeSlots.filter(s => s.type === 'Pool' && s.status.toLowerCase() === 'available');
+                slotSelect.innerHTML = poolSlots.map(s => `<option value="${s.slot} (${s.time})">${s.slot} - ${s.time}</option>`).join('');
+                if (!slotSelect.innerHTML) slotSelect.innerHTML = '<option>No available pool slots</option>';
+                screenSelect.onchange = null;
+                slotSelect.onchange = null;
+            }
+            document.getElementById('bookingModal').style.display = 'flex';
+        };
+
+        window.openAdminAddBooking = function() {
+            if (!promptAdminPin()) return;
+            openBooking('ADMIN BOOKING', true, 4, true);
+        };
+
+        function updateBookingModalSlots() {
+            const screenSelect = document.getElementById('bookScreen');
+            const slotSelect = document.getElementById('bookSlot');
+            const ps5Mode = document.getElementById('bookingModal').dataset.ps5Mode === '1';
+            if (!ps5Mode || !screenSelect) return;
+            const selectedScreen = screenSelect.value;
+            slotSelect.innerHTML = '';
+            if (!selectedScreen) return;
+            const bookedSlots = bookings.filter(b => b.type === 'ps5' && b.screenName === selectedScreen).map(b => b.slot);
+            const ps5Slots = timeSlots.filter(s => s.type === 'PS5');
+            ps5Slots.forEach(s => {
+                const isBooked = bookedSlots.includes(s.slot);
+                const opt = document.createElement('option');
+                opt.value = s.slot + '|' + s.time;
+                opt.textContent = `${s.slot} (${s.time}) ${isBooked ? '🔴 Booked' : '🟢 Available'}`;
+                opt.disabled = isBooked;
+                slotSelect.appendChild(opt);
+            });
+            if (slotSelect.options.length === 0) slotSelect.innerHTML = '<option>No PS5 slots available</option>';
+            updateTotalPrice();
+        }
+
+        function updateTotalPrice() {
+            const ps5Mode = document.getElementById('bookingModal').dataset.ps5Mode === '1';
+            if (!ps5Mode) return;
+            const slotSelect = document.getElementById('bookSlot');
+            const selectedValue = slotSelect.value;
+            if (!selectedValue || selectedValue.indexOf('|') === -1) return;
+            const slotName = selectedValue.split('|')[0];
+            const timeSlot = timeSlots.find(s => s.slot === slotName);
+            let hours = 1;
+            if (timeSlot) {
+                const times = timeSlot.time.split('-');
+                if (times.length === 2) {
+                    const startH = parseInt(times[0].trim().split(':')[0]) || 0;
+                    const endH = parseInt(times[1].trim().split(':')[0]) || 0;
+                    hours = endH > startH ? endH - startH : 1;
+                }
+            }
+            const rateObj = hourlyRates['PS5'] ? hourlyRates['PS5'][0] : null;
+            const hourlyPrice = rateObj ? rateObj.price : 0;
+            const total = (hourlyPrice * hours) + (document.getElementById('bookExtraController').checked ? extraControllerPrice : 0);
+            document.getElementById('totalPrice').textContent = total;
+        }
+
+        window.closeBookingModal = () => document.getElementById('bookingModal').style.display = 'none';
+
+        window.submitBooking = function() {
+            const name = document.getElementById('bookName').value.trim();
+            const phone = document.getElementById('bookPhone').value.trim();
+            const item = document.getElementById('modalItemName').textContent;
+            const ps5Mode = document.getElementById('bookingModal').dataset.ps5Mode === '1';
+            const adminMode = document.getElementById('bookingModal').dataset.adminMode === '1';
+            const slotSelect = document.getElementById('bookSlot');
+            const selectedVal = slotSelect.value;
+            if (!name || !phone) return showToast('⚠️ Fill all details');
+
+            if (ps5Mode) {
+                const screen = document.getElementById('bookScreen').value;
+                if (!screen) return showToast('⚠️ Select a screen');
+                const parts = selectedVal.split('|');
+                if (parts.length !== 2) return showToast('⚠️ Select a slot');
+                const slotName = parts[0];
+                if (bookings.some(b => b.type === 'ps5' && b.screenName === screen && b.slot === slotName)) {
+                    return showToast('❌ This slot is already booked for this screen!');
+                }
+                const timeSlot = timeSlots.find(s => s.slot === slotName);
+                let hours = 1;
+                if (timeSlot) {
+                    const times = timeSlot.time.split('-');
+                    if (times.length === 2) {
+                        const startH = parseInt(times[0].trim().split(':')[0]) || 0;
+                        const endH = parseInt(times[1].trim().split(':')[0]) || 0;
+                        hours = endH > startH ? endH - startH : 1;
+                    }
+                }
+                const rateObj = hourlyRates['PS5'] ? hourlyRates['PS5'][0] : null;
+                const price = (rateObj ? rateObj.price : 0) * hours + (document.getElementById('bookExtraController').checked ? extraControllerPrice : 0);
+                const booking = {
+                    name, phone, item: adminMode ? (item === 'ADMIN BOOKING' ? prompt('Enter game name:') || 'Manual Booking' : item) : item,
+                    type: 'ps5', screenName: screen, slot: slotName, duration: `${hours} hour(s)`, price,
+                    players: parseInt(document.getElementById('bookPlayers').value) || 1,
+                    extraController: document.getElementById('bookExtraController').checked,
+                    paymentMethod: 'Cash',
+                    timestamp: Date.now()
+                };
+                bookings.push(booking);
+                db.ref('bookings').set(bookings).then(() => {
+                    if (!adminMode) window.open(`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(`Hey! 🎮 PS5 Booking:\n*Name:* ${name}\n*Phone:* ${phone}\n*Screen:* ${screen}\n*Game:* ${booking.item}\n*Slot:* ${slotName}\n*Duration:* ${hours} hour(s)\n*Price:* ₹${price}\n*Players:* ${booking.players}${booking.extraController?'\n*Extra Controller:* Yes':''}`)}`, '_blank');
+                    closeBookingModal(); showToast('✅ Booking saved!');
+                });
+            } else {
+                const slot = selectedVal;
+                bookings.push({ name, phone, item: adminMode ? (item === 'ADMIN BOOKING' ? prompt('Enter game/activity:') || 'Manual Booking' : item) : item, type: 'pool', slot, paymentMethod: 'Cash', timestamp: Date.now() });
+                db.ref('bookings').set(bookings).then(() => {
+                    if (!adminMode) window.open(`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(`Hey! 🎱 Booking:\n*Name:* ${name}\n*Phone:* ${phone}\n*Item:* ${booking.item}\n*Slot:* ${slot}`)}`, '_blank');
+                    closeBookingModal(); showToast('✅ Booking saved!');
+                });
+            }
+        };
+
+        function populateAdmin() {
+            document.getElementById('adminBrandName').value = brandName;
+            document.getElementById('adminContactPhone').value = contact.phone;
+            document.getElementById('adminContactEmail').value = contact.email;
+            document.getElementById('adminContactAddress').value = contact.address;
+            document.getElementById('adminContactWhatsapp').value = contact.whatsapp;
+            document.getElementById('adminContactInstagram').value = contact.instagram;
+            document.getElementById('adminMapUrl').value = mapEmbed;
+            document.getElementById('poolRate').value = poolRate;
+            document.getElementById('adminExtraControllerPrice').value = extraControllerPrice;
+            document.getElementById('adminScreensList').innerHTML = screens.map((s,i) => `<div class="admin-item"><span>${esc(s)}</span><button class="btn-danger" onclick="deleteScreen(${i})">Del</button></div>`).join('');
+            document.getElementById('adminConsolesGamesList').innerHTML = consolesGames.map((c,i) => `<div class="admin-item"><span>${esc(c.name)}</span>${c.image?`<img src="${c.image}" style="height:35px;border-radius:4px;">`:''}<button class="btn-danger" onclick="deleteConsoleGame(${i})">Del</button></div>`).join('');
+            document.getElementById('adminPS5List').innerHTML = ps5Games.map((g,i) => `<div class="admin-item"><span>🎮 ${esc(g.name)}</span><input type="number" value="${g.maxPlayers||4}" min="1" class="max-players-input" data-index="${i}" style="width:70px;">${g.image?`<img src="${g.image}" style="height:35px;border-radius:4px;">`:''}<button class="btn-danger" onclick="deletePS5Game(${i})">Del</button></div>`).join('');
+            document.getElementById('adminPoolPhotos').innerHTML = poolPhotos.map((img,i) => `<div class="admin-item"><img src="${img}" style="height:45px;border-radius:4px;"><button class="btn-danger" onclick="deletePoolPhoto(${i})">Del</button></div>`).join('');
+            const hr = document.getElementById('adminHourlyRates'); hr.innerHTML = '';
+            Object.entries(hourlyRates).forEach(([con, rates]) => rates.forEach((r,i) => hr.innerHTML += `<div class="admin-item"><span>${con}</span><input type="text" value="${r.duration}" class="hr-duration" data-console="${con}" data-index="${i}" style="width:100px;"><input type="number" value="${r.price}" class="hr-price" data-console="${con}" data-index="${i}" style="width:80px;"><button class="btn-danger" onclick="deleteHourlyRate('${con}',${i})">Del</button></div>`));
+            document.getElementById('adminMembershipList').innerHTML = memberships.map((m,i) => `<div class="admin-item"><span>${esc(m.name)}</span><input type="text" value="${m.duration||''}" class="mem-duration" data-index="${i}" style="width:90px;" placeholder="Hrs/day"><input type="number" value="${m.price}" class="mem-price" data-index="${i}" style="width:80px;"><button class="btn-danger" onclick="deleteMembership(${i})">Del</button></div>`).join('');
+            document.getElementById('adminOffersList').innerHTML = offers.map((o,i) => `<div class="admin-item"><span>${esc(o)}</span><button class="btn-danger" onclick="deleteOffer(${i})">Del</button></div>`).join('');
+            document.getElementById('adminTimeSlots').innerHTML = timeSlots.map((s,i) => `<div class="admin-item"><span>${s.slot} (${s.time})</span><select class="slot-status" data-index="${i}"><option ${s.status==='Available'?'selected':''}>Available</option><option ${s.status==='Booked'?'selected':''}>Booked</option></select><select class="slot-type" data-index="${i}"><option ${s.type==='PS5'?'selected':''}>PS5</option><option ${s.type==='Pool'?'selected':''}>Pool</option></select><button class="btn-danger" onclick="deleteTimeSlot(${i})">Del</button></div>`).join('');
+            document.getElementById('adminBookingsList').innerHTML = bookings.length===0?'<p style="color:#666;">No bookings</p>':bookings.map((b,i) => {
+                const detail = b.type==='ps5' ? `${b.duration} (${b.players||1}P)${b.extraController?' +🎮':''} [${b.screenName}]` : (b.slot||'');
+                return `<div class="admin-item"><span style="font-size:0.8rem;">${esc(b.name)} - ${esc(b.item)} (${detail})</span><button class="btn-danger" onclick="deleteBooking(${i})">Del</button></div>`;
+            }).join('');
+            document.querySelectorAll('.max-players-input').forEach(inp => {
+                inp.onchange = function() {
+                    const idx = parseInt(this.dataset.index);
+                    ps5Games[idx].maxPlayers = parseInt(this.value) || 4;
+                    db.ref('ps5Games').set(ps5Games);
+                };
+            });
+        }
+
+        // Admin actions
+        window.addScreen = () => { const n=document.getElementById('newScreenName').value.trim(); if(!n) return showToast('⚠️ Enter name'); screens.push(n); db.ref('screens').set(screens); };
+        window.deleteScreen = (i) => { if(confirm('Delete this screen?')){ screens.splice(i,1); db.ref('screens').set(screens); } };
+        window.saveHourlyRates = () => { document.querySelectorAll('.hr-price').forEach(i=>hourlyRates[i.dataset.console][i.dataset.index].price=parseInt(i.value)||0); document.querySelectorAll('.hr-duration').forEach(i=>hourlyRates[i.dataset.console][i.dataset.index].duration=i.value.trim()); extraControllerPrice = parseInt(document.getElementById('adminExtraControllerPrice').value)||0; db.ref('hourlyRates').set(hourlyRates); db.ref('extraControllerPrice').set(extraControllerPrice); showToast('✅ Saved'); };
+        window.addConsoleGame = () => { const n=document.getElementById('newConsoleGameName').value.trim(); if(!n)return; const u=document.getElementById('newConsoleGameUrl').value.trim(),f=document.getElementById('newConsoleGameFile').files[0]; const a=(img)=>{consolesGames.push({name:n,image:img});db.ref('consolesGames').set(consolesGames);}; if(f){const r=new FileReader();r.onload=e=>a(e.target.result);r.readAsDataURL(f);}else a(u); };
+        window.deleteConsoleGame = (i) => { consolesGames.splice(i,1); db.ref('consolesGames').set(consolesGames); };
+        window.addPS5Game = () => { const n=document.getElementById('newGameName').value.trim(); if(!n)return; const maxP=parseInt(document.getElementById('newGameMaxPlayers').value)||4; const u=document.getElementById('newGameImageUrl').value.trim(),f=document.getElementById('newGameImageFile').files[0]; const a=(img)=>{ps5Games.push({name:n,maxPlayers:maxP,image:img});db.ref('ps5Games').set(ps5Games);}; if(f){const r=new FileReader();r.onload=e=>a(e.target.result);r.readAsDataURL(f);}else a(u); };
+        window.deletePS5Game = (i) => { ps5Games.splice(i,1); db.ref('ps5Games').set(ps5Games); };
+        window.addPoolPhoto = () => { const f=document.getElementById('newPoolPhoto').files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{poolPhotos.push(e.target.result);db.ref('poolPhotos').set(poolPhotos);}; r.readAsDataURL(f); };
+        window.deletePoolPhoto = (i) => { poolPhotos.splice(i,1); db.ref('poolPhotos').set(poolPhotos); };
+        window.savePoolRate = () => { poolRate=parseInt(document.getElementById('poolRate').value)||0; db.ref('poolRate').set(poolRate); showToast('✅ Saved'); };
+        window.addHourlyRate = () => { const c=document.getElementById('newRateConsole').value.trim(),d=document.getElementById('newRateDuration').value.trim(),p=parseInt(document.getElementById('newRatePrice').value); if(!c||!d||!p)return showToast('⚠️ Fill all'); if(!hourlyRates[c])hourlyRates[c]=[]; hourlyRates[c].push({duration:d,price:p}); db.ref('hourlyRates').set(hourlyRates); };
+        window.deleteHourlyRate = (c,i) => { hourlyRates[c].splice(i,1); if(hourlyRates[c].length===0)delete hourlyRates[c]; db.ref('hourlyRates').set(hourlyRates); };
+        window.addMembership = () => { const n=document.getElementById('newMembershipName').value.trim(),p=parseInt(document.getElementById('newMembershipPrice').value),d=document.getElementById('newMembershipDuration').value.trim(),t=document.getElementById('newMembershipType').value; if(!n||!p)return; memberships.push({name:n,price:p,duration:d,type:t}); db.ref('memberships').set(memberships); };
+        window.deleteMembership = (i) => { memberships.splice(i,1); db.ref('memberships').set(memberships); };
+        window.saveMemberships = () => { document.querySelectorAll('.mem-price').forEach(i=>memberships[i.dataset.index].price=parseInt(i.value)||0); document.querySelectorAll('.mem-duration').forEach(i=>memberships[i.dataset.index].duration=i.value.trim()); db.ref('memberships').set(memberships); showToast('✅ Saved'); };
+        window.addOffer = () => { const t=document.getElementById('newOfferText').value.trim(); if(!t)return; offers.push(t); db.ref('offers').set(offers); };
+        window.deleteOffer = (i) => { offers.splice(i,1); db.ref('offers').set(offers); };
+        window.addTimeSlot = () => { const s=document.getElementById('newSlotName').value.trim(),t=document.getElementById('newSlotTime').value.trim(),type=document.getElementById('newSlotType').value; if(!s||!t)return; timeSlots.push({slot:s,time:t,status:'Available',type}); db.ref('timeSlots').set(timeSlots); };
+        window.deleteTimeSlot = (i) => { timeSlots.splice(i,1); db.ref('timeSlots').set(timeSlots); };
+        window.saveTimeSlots = () => { document.querySelectorAll('.slot-status').forEach(s=>timeSlots[s.dataset.index].status=s.value); document.querySelectorAll('.slot-type').forEach(s=>timeSlots[s.dataset.index].type=s.value); db.ref('timeSlots').set(timeSlots); showToast('✅ Saved'); };
+        window.deleteBooking = (i) => { bookings.splice(i,1); db.ref('bookings').set(bookings); };
+        window.saveBrandName = () => { brandName=document.getElementById('adminBrandName').value.trim()||'GAMING ZONE'; db.ref('brandName').set(brandName); showToast('✅ Saved'); };
+        window.saveContactInfo = () => { contact.phone=document.getElementById('adminContactPhone').value.trim(); contact.email=document.getElementById('adminContactEmail').value.trim(); contact.address=document.getElementById('adminContactAddress').value.trim(); contact.whatsapp=document.getElementById('adminContactWhatsapp').value.trim(); contact.instagram=document.getElementById('adminContactInstagram').value.trim(); db.ref('contact').set(contact); showToast('✅ Saved'); };
+        window.saveMapUrl = () => { mapEmbed=document.getElementById('adminMapUrl').value.trim(); db.ref('mapEmbed').set(mapEmbed); showToast('✅ Map updated'); };
+        window.changeAdminPin = () => { const c=document.getElementById('adminCurrentPin').value.trim(),n=document.getElementById('adminNewPin').value.trim(); if(c!==adminPIN)return showToast('❌ Wrong PIN'); if(n.length<4||n.length>6)return showToast('❌ PIN 4-6 digits'); adminPIN=n; db.ref('adminPIN').set(adminPIN); showToast('✅ PIN changed'); };
+        window.resetAllData = () => { if(confirm('Delete ALL data?')){ db.ref('/').remove().then(()=>{brandName='⚡ GAMING ZONE HQ ⚡'; contact={phone:'+91 98765 43210',email:'gamingzone@email.com',address:'123 Gaming Street, Neon City',whatsapp:'919876543210',instagram:'gamingzone_hq'}; mapEmbed='https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3887.5!2d80.2!3d13.0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z!5e0!3m2!1sen!2sin!4v1700000000000'; screens=['Screen 1','Screen 2','Screen 3','Screen 4']; consolesGames=[]; ps5Games=[]; poolPhotos=[]; poolRate=0; hourlyRates={}; memberships=[]; offers=[]; timeSlots=[]; bookings=[]; extraControllerPrice=50; applySettings(); renderAll(); populateAdmin(); showToast('🧹 All data wiped');});} };
+
+        function promptAdminPin() { const p=prompt('Enter admin PIN:'); if(p===adminPIN)return true; if(p!==null)showToast('❌ Wrong PIN!'); return false; }
+        window.openAdmin = () => { if(promptAdminPin()){ document.getElementById('adminPanel').classList.add('open'); populateAdmin(); } };
+        window.closeAdmin = () => document.getElementById('adminPanel').classList.remove('open');
+        document.getElementById('adminAccessBtn').addEventListener('click', openAdmin);
+
+        window.filterBookings = function(filter) {
+            currentBookingFilter = filter;
+            document.querySelectorAll('.booking-filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderBookings();
+        };
+
+        function downloadCSV(data, filename) {
+            if (data.length === 0) return showToast('No data to download');
+            const BOM = '\uFEFF';
+            const headers = ['Screen', 'Item', 'Slot', 'Name', 'Phone', 'Price (₹)', 'Date & Time'];
+            const rows = data.map(b => [b.screenName||'Pool Table', b.item, b.slot||b.duration, b.name, b.phone, b.price||0, new Date(b.timestamp).toLocaleString()]);
+            let csvContent = BOM + headers.join(',') + '\n';
+            rows.forEach(row => csvContent += row.map(cell => `"${cell}"`).join(',') + '\n');
+            const blob = new Blob([csvContent], {type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        window.downloadBookingsCSV = function() {
+            const now = new Date();
+            let start, end;
+            if (currentBookingFilter === 'today') { start = new Date(now); start.setHours(0,0,0,0); end = new Date(now); end.setHours(23,59,59,999); }
+            else { const yesterday = new Date(now); yesterday.setDate(yesterday.getDate()-1); start = new Date(yesterday); start.setHours(0,0,0,0); end = new Date(yesterday); end.setHours(23,59,59,999); }
+            downloadCSV(bookings.filter(b => b.timestamp >= start.getTime() && b.timestamp <= end.getTime()), `bookings_${currentBookingFilter}.csv`);
+        };
+
+        window.downloadAllBookingsCSV = function() { downloadCSV(bookings, 'all_bookings.csv'); };
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const sectionId = btn.dataset.section;
+                if ((sectionId === 'booking' || sectionId === 'collection') && !promptAdminPin()) return;
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.getElementById('section-' + sectionId).classList.add('active');
+                if (sectionId === 'collection') { renderCollection(); populatePanelForm(); }
+                if (sectionId === 'booking') renderBookings();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+
+        document.addEventListener('keydown', e => { if(e.key==='Escape'){ closeBookingModal(); closeAdmin(); } });
+
+        updateLoadingProgress();
+        loadAllData();
+        setTimeout(() => { if (!dataLoaded) { finishLoading(); } }, 10000);
+
+        function showToast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.getElementById('toastContainer').appendChild(t); setTimeout(()=>t.remove(),3000); }
+        function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+    </script>
+</body>
+</html>
